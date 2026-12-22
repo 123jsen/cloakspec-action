@@ -1,0 +1,89 @@
+name: Test CloakSpec Action
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test input validation, reports and cleanup
+        run: |
+          curl -q -fsSL --proto '=https' --proto-redir '=https' --max-time 90 --retry 2 \
+            https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-x86_64-unknown-linux-gnu-bookworm.tar.gz \
+            -o "$RUNNER_TEMP/cli.tar.gz"
+          python3 -I -B tests/check.py "$RUNNER_TEMP/cli.tar.gz"
+  examples:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I -B tests/check.py --fixtures
+      - name: Passing review
+        id: clean
+        uses: ./
+        with:
+          suite: example/suite.yaml
+          baseline: example/base.json
+          candidate: example/base.json
+          rules: example/rules.yaml
+          proposed-suite: example/suite.yaml
+      - name: Detect a new grant
+        uses: ./
+        id: grant
+        continue-on-error: true
+        with:
+          suite: example/suite.yaml
+          baseline: example/base.json
+          candidate: example/grant.json
+          rules: example/rules.yaml
+      - name: Detect a removed test
+        uses: ./
+        id: gap
+        continue-on-error: true
+        with:
+          suite: example/suite.yaml
+          baseline: example/base.json
+          candidate: example/base.json
+          rules: example/rules.yaml
+          proposed-suite: example/missing.yaml
+      - name: Reject an invalid observation
+        uses: ./
+        id: invalid
+        continue-on-error: true
+        with:
+          suite: example/suite.yaml
+          baseline: example/base.json
+          candidate: example/bad.json
+      - name: Approved audience change
+        uses: ./
+        id: approved
+        with:
+          suite: example/claims.yaml
+          baseline: example/old.json
+          candidate: example/new.json
+          intent: example/intent.yaml
+      - name: Check that failures really block the job and expose the right outputs
+        shell: bash
+        env:
+          CLEAN: ${{ format('{0}/{1}/{2}', steps.clean.outputs.result, steps.clean.outputs.exit-code, steps.clean.outputs.coverage) }}
+          GRANT: ${{ format('{0}/{1}/{2}/{3}/{4}', steps.grant.outcome, steps.grant.outputs.exit-code, steps.grant.outputs.result, steps.grant.outputs.failed-cases, steps.grant.outputs.changed-permissions) }}
+          GAP: ${{ format('{0}/{1}/{2}/{3}/{4}/{5}', steps.gap.outcome, steps.gap.outputs.exit-code, steps.gap.outputs.result, steps.gap.outputs.coverage, steps.gap.outputs.gaps, steps.gap.outputs.failed-cases) }}
+          INVALID: ${{ format('{0}/{1}/{2}', steps.invalid.outcome, steps.invalid.outputs.exit-code, steps.invalid.outputs.result) }}
+          APPROVED: ${{ format('{0}/{1}', steps.approved.outputs.result, steps.approved.outputs.coverage) }}
+        run: |
+          test "$CLEAN" = passed/0/passed
+          test "$GRANT" = failure/1/regression/1/1
+          test "$GAP" = failure/1/regression/gap/1/
+          test "$INVALID" = failure/2/incomplete
+          test "$APPROVED" = passed/skipped

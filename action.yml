@@ -1,0 +1,61 @@
+name: CloakSpec for Keycloak
+description: Check proposed Keycloak permissions and token claims against approved fixtures and catch missing allow and deny tests.
+author: 123jsen
+branding:
+  icon: shield
+  color: blue
+inputs:
+  suite:
+    description: Approved YAML suite used to evaluate both observations.
+    required: true
+  baseline:
+    description: Approved JSON observations.
+    required: true
+  candidate:
+    description: Proposed JSON observations.
+    required: true
+  intent:
+    description: Approved changes to roles, groups and audiences.
+    required: false
+    default: ''
+  rules:
+    description: Approved YAML rules defining required permission tests.
+    required: false
+    default: ''
+  proposed-suite:
+    description: Also check this proposed suite for coverage. Requires rules. Never used to approve decisions.
+    required: false
+    default: ''
+outputs:
+  result:
+    description: passed, regression or incomplete. A coverage gap is a regression.
+    value: ${{ steps.review.outputs.result }}
+  exit-code:
+    description: '0 for pass, 1 for regression, 2 for incomplete.'
+    value: ${{ steps.review.outputs.exit-code }}
+  coverage:
+    description: passed, gap, skipped or incomplete.
+    value: ${{ steps.review.outputs.coverage }}
+  gaps:
+    description: Missing or incorrect required checks in the first failing suite. Empty if coverage was skipped or incomplete.
+    value: ${{ steps.review.outputs.gaps }}
+  failed-cases:
+    description: Failed review cases. Empty when no review completed.
+    value: ${{ steps.review.outputs.failed-cases }}
+  changed-permissions:
+    description: Permission decisions that changed between the observations, including expected changes. Empty if no review completed.
+    value: ${{ steps.review.outputs.changed-permissions }}
+runs:
+  using: composite
+  steps:
+    - name: Check coverage and review access
+      id: review
+      shell: bash
+      env:
+        REVIEW_SUITE: ${{ inputs.suite }}
+        REVIEW_BASELINE: ${{ inputs.baseline }}
+        REVIEW_CANDIDATE: ${{ inputs.candidate }}
+        REVIEW_RULES: ${{ inputs.rules }}
+        REVIEW_PROPOSED_SUITE: ${{ inputs.proposed-suite }}
+        REVIEW_INTENT: ${{ inputs.intent }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/review.py"
