@@ -69,7 +69,7 @@ jobs:
           candidate: proposal/candidate.json
 ```
 
-Keep the workflow, suite, baseline, rules and any approvals under independent review. Use a read-only job without secrets. Never run code from the proposal in this job. A contributor who can change the workflow can also change how it runs. See [trust boundaries](SECURITY.md).
+Keep the workflow, suite, baseline, rules and any approvals under independent review. Use a read-only job without secrets. Never run code from the proposal in this job. A contributor who can change the workflow can also change how it runs. See [trust boundaries](https://github.com/123jsen/cloakspec-action/blob/main/SECURITY.md#trust-boundaries).
 
 ## Inputs
 
@@ -108,4 +108,24 @@ These are offline checks. Use [trusted observations](https://123jsen.github.io/c
 
 Replace `123jsen/cloakspec@action-v1` with `123jsen/cloakspec-action@v1`. Keep `suite`, `baseline`, `candidate` and any `intent` unchanged. Add `rules` and `proposed-suite` to replace a separate coverage step. The original Action tag remains available. The Action and CLI have independent versions.
 
-[Contributing and tests](CONTRIBUTING.md) · [Apache 2.0 license](LICENSE)
+## Privacy and data handling
+
+Use synthetic fixtures and labels you can share with everyone who can read the workflow run. Keep personal data, real tokens, credentials and production exports out of the inputs. GitHub may show input paths in the job log.
+
+- **On the runner** the Action copies your files into a temporary directory, runs the checks there and removes the directory on normal exit. Your checkout stays in place.
+- **On the network** the Action requests the pinned Linux archive from GitHub Releases. It sends no fixtures or telemetry to the maintainer and makes no requests to Keycloak or AI services.
+- **In GitHub Actions** the summary can show case names, resource servers, resources, scopes, permission decisions and counts of claim changes. Step outputs contain statuses and counts. GitHub stores workflow logs and summaries under your repository's access and retention settings.
+
+## Support
+
+[Open an issue](https://github.com/123jsen/cloakspec-action/issues/new) for setup help or a bug in the current v1 release. Include the Action version, runner and a small example with invented data. Support is best effort. [Report security issues privately](https://github.com/123jsen/cloakspec-action/security/advisories/new).
+
+## License and credits
+
+The [Action](https://github.com/123jsen/cloakspec-action/blob/main/LICENSE) and [CLI](https://github.com/123jsen/cloakspec/blob/v0.9.0-rc.5/LICENSE) are licensed to you under the Apache License 2.0. Third-party components retain their own licenses. See `THIRD-PARTY.txt` in the CLI archive and the [additional notices for v0.9.0-rc.5](https://github.com/123jsen/cloakspec/blob/ff211a5b539dc3a52acd730982043e295d1aba96/licenses/cloakspec-0.9.0-rc.5.txt).
+
+CloakSpec is an independent project. The Keycloak project does not sponsor or endorse it.
+
+[123jsen](https://github.com/123jsen) maintains CloakSpec and is responsible for its releases. OpenAI Codex helped write the code, tests and documentation.
+
+[Contributing and tests](https://github.com/123jsen/cloakspec-action/blob/main/CONTRIBUTING.md)
