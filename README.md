@@ -9,7 +9,7 @@ Check Keycloak permissions and token claims on pull requests. A service can gain
 After checking out your approved and proposed files, add one step.
 
 ```yaml
-- uses: 123jsen/cloakspec-action@v1
+- uses: 123jsen/cloakspec-action@v1.0.1
   with:
     suite: approved/suite.yaml
     rules: approved/rules.yaml
@@ -18,23 +18,27 @@ After checking out your approved and proposed files, add one step.
     candidate: proposal/candidate.json
 ```
 
-The Action downloads the [CloakSpec v0.9.0-rc.5 Linux CLI](https://github.com/123jsen/cloakspec/releases/tag/v0.9.0-rc.5) once. With the inputs above it checks both suites against the approved rules, then uses only the approved suite to review the observations. If coverage fails, the review stops.
+The Action downloads the [CloakSpec v1.0.1 Linux CLI](https://github.com/123jsen/cloakspec/releases/tag/v1.0.1) once. With the inputs above it checks both suites against the approved rules, then uses only the approved suite to review the observations. If coverage fails, the review stops.
 
 A change to a recorded decision appears in the job summary.
 
 ```text
-Directory sync · api · users / delete · deny → allow (expected deny → deny)
+Directory sync · directory-api · users / delete · deny → allow (expected deny → deny)
 ```
 
 Deleting the test produces a different failure.
 
 ```text
-Directory sync · api · users / delete · missing · required deny
+Directory sync · directory-api · users / delete · missing · required deny
 ```
 
 ## Complete pull request workflow
 
-Start with the files in the [example repository](https://github.com/123jsen/cloakspec-example). Save this as `.github/workflows/permissions.yml`. For production, replace `@v1` with the full commit ID of a reviewed Action revision.
+The [example repository](https://github.com/123jsen/cloakspec-example) already includes a workflow. Keep it if you want to choose a scenario from the **Run workflow** menu.
+
+In your own repository, put the reviewed `suite.yaml`, `rules.yaml`, `baseline.json` and `candidate.json` in the root of your base branch. Save the workflow below as `.github/workflows/permissions.yml` on that branch. The check reads the suite, rules and baseline from the base branch. It cannot evaluate a pull request that introduces those files for the first time.
+
+Once those files are in place, open a pull request that changes `candidate.json`. You can leave `suite.yaml` unchanged. For production, replace `@v1.0.1` with the full commit ID of a reviewed release.
 
 ```yaml
 name: Check Keycloak permissions
@@ -60,7 +64,7 @@ jobs:
           sparse-checkout: |
             /suite.yaml
             /candidate.json
-      - uses: 123jsen/cloakspec-action@v1
+      - uses: 123jsen/cloakspec-action@v1.0.1
         with:
           suite: approved/suite.yaml
           rules: approved/rules.yaml
@@ -106,7 +110,7 @@ These are offline checks. Use [trusted observations](https://123jsen.github.io/c
 
 ## Upgrading from the original Action
 
-Replace `123jsen/cloakspec@action-v1` with `123jsen/cloakspec-action@v1`. Keep `suite`, `baseline`, `candidate` and any `intent` unchanged. Add `rules` and `proposed-suite` to replace a separate coverage step. The original Action tag remains available. The Action and CLI have independent versions.
+Replace `123jsen/cloakspec@action-v1` with `123jsen/cloakspec-action@v1.0.1`. Keep `suite`, `baseline`, `candidate` and any `intent` unchanged. Add `rules` and `proposed-suite` to replace a separate coverage step. The original Action tag remains available. Starting with `v1.0.1`, each numbered Action release runs the CLI with the same version number. [Repeat a pull request locally](https://github.com/123jsen/cloakspec/blob/v1.0.1/docs/ci.md#reproduce-a-pull-request-check-locally) with the version in the job summary.
 
 ## Privacy and data handling
 
@@ -122,7 +126,7 @@ Use synthetic fixtures and labels you can share with everyone who can read the w
 
 ## License and credits
 
-The [Action](https://github.com/123jsen/cloakspec-action/blob/main/LICENSE) and [CLI](https://github.com/123jsen/cloakspec/blob/v0.9.0-rc.5/LICENSE) are licensed to you under the Apache License 2.0. Third-party components retain their own licenses. See `THIRD-PARTY.txt` in the CLI archive and the [additional notices for v0.9.0-rc.5](https://github.com/123jsen/cloakspec/blob/ff211a5b539dc3a52acd730982043e295d1aba96/licenses/cloakspec-0.9.0-rc.5.txt).
+The [Action](https://github.com/123jsen/cloakspec-action/blob/main/LICENSE) and [CLI](https://github.com/123jsen/cloakspec/blob/v1.0.1/LICENSE) are licensed to you under the Apache License 2.0. Third-party components retain their own licenses. See `THIRD-PARTY.txt` in the CLI archive.
 
 CloakSpec is an independent project. The Keycloak project does not sponsor or endorse it.
 

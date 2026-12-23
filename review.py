@@ -8,7 +8,7 @@ import sys
 import tarfile
 import tempfile
 
-VERSION = "0.9.0-rc.5"
+VERSION = "1.0.1"
 MIB = 1024 * 1024
 MAX_ROWS = 20
 FILES = {

@@ -1,6 +1,7 @@
 """Run the complete adapter against a real Linux archive with no network access."""
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,7 +13,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = None
 SECRET = "private-marker-123"
-VERSION = "0.9.0-rc.5"
+VERSION = subprocess.check_output(
+    [sys.executable, "-I", "-B", ROOT / "tests/version.py"], text=True
+).strip()
+ARCH = {"x86_64": "x86_64", "aarch64": "aarch64"}[platform.machine()]
+RUNNER_ARCH = "ARM64" if ARCH == "aarch64" else "X64"
 
 
 def fixtures(work):
@@ -71,7 +76,7 @@ class Review(unittest.TestCase):
                         GITHUB_OUTPUT=str(self.base / "output"),
                         GITHUB_STEP_SUMMARY=str(self.base / "summary"),
                         REQUESTS=str(self.request), ARCHIVE=str(ARCHIVE),
-                        RUNNER_OS="Linux", RUNNER_ARCH="X64", PATH=f"{self.base}:{os.defpath}",
+                        RUNNER_OS="Linux", RUNNER_ARCH=RUNNER_ARCH, PATH=f"{self.base}:{os.defpath}",
                         REVIEW_SUITE="suite.yaml", REVIEW_RULES="rules.yaml",
                         REVIEW_BASELINE="base.json", REVIEW_CANDIDATE="base.json")
 
@@ -93,7 +98,7 @@ class Review(unittest.TestCase):
         calls = self.request.read_text() if self.request.exists() else ""
         self.assertEqual(calls.count("https://github.com/"), downloads)
         if downloads:
-            arch = "aarch64" if env.get("RUNNER_ARCH") == "ARM64" else "x86_64"
+            arch = "aarch64" if env.get("RUNNER_ARCH", RUNNER_ARCH) == "ARM64" else "x86_64"
             self.assertIn(f"/v{VERSION}/cloakspec-{VERSION}-{arch}-unknown-linux-gnu-bookworm.tar.gz", calls)
         if "GITHUB_OUTPUT" not in env:
             values = dict(line.split("=", 1) for line in output.read_text().splitlines())
@@ -164,7 +169,7 @@ class Review(unittest.TestCase):
             fake.write_text(f'#!/bin/sh\nif [ "$1" = --version ]; then echo "cloakspec {version}"; '
                             f'else echo \'{report}\'; exit {code}; fi\n')
             with tarfile.open(bundle, "w:gz") as t:
-                t.add(fake, arcname=f"cloakspec-{VERSION}-x86_64-unknown-linux-gnu-bookworm/bin/cloakspec")
+                t.add(fake, arcname=f"cloakspec-{VERSION}-{ARCH}-unknown-linux-gnu-bookworm/bin/cloakspec")
             self.check(2, expected, ARCHIVE=str(bundle), REVIEW_RULES="")
 
     def test_large_report_and_markdown(self):
@@ -192,6 +197,6 @@ if __name__ == "__main__":
         fixtures(folder)
         sys.exit(0)
     if len(sys.argv) != 2 or not Path(sys.argv[1]).is_file():
-        raise SystemExit("Pass the official rc.5 Linux x86-64 tar.gz path")
+        raise SystemExit("Pass the matching Linux tar.gz path for this runner")
     ARCHIVE = Path(sys.argv.pop(1)).resolve()
     unittest.main(verbosity=2)

@@ -11,10 +11,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check release tags and download versions
+        run: python3 -I -B tests/version.py
       - name: Test input validation, reports and cleanup
         run: |
           curl -q -fsSL --proto '=https' --proto-redir '=https' --max-time 90 --retry 2 \
-            https://github.com/123jsen/cloakspec/releases/download/v0.9.0-rc.5/cloakspec-0.9.0-rc.5-x86_64-unknown-linux-gnu-bookworm.tar.gz \
+            https://github.com/123jsen/cloakspec/releases/download/v1.0.1/cloakspec-1.0.1-x86_64-unknown-linux-gnu-bookworm.tar.gz \
             -o "$RUNNER_TEMP/cli.tar.gz"
           python3 -I -B tests/check.py "$RUNNER_TEMP/cli.tar.gz"
   examples:
